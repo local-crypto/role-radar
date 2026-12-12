@@ -12788,5 +12788,10 @@
   "fit": "AI/ML role aligns with target career path.",
   "gap": "a.s.r. likely requires Dutch fluency.",
   "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4477688795": {
+  "fit": "Senior level role in the Netherlands",
+  "gap": "Mobile developer role is excluded from focus",
+  "by": "gemini-3.5-flash"
  }
 }
