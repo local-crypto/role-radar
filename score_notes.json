@@ -12743,5 +12743,30 @@
   "fit": "none",
   "gap": "Student role, inappropriate seniority, not engineering",
   "by": "gemini-3.1-flash-lite"
+ },
+ "https://nl.indeed.com/viewjob?jk=1e5400ae14756873": {
+  "fit": "Python backend, client-facing engineering",
+  "gap": "government clearance, domain mismatch",
+  "by": "groq gpt-oss-120b"
+ },
+ "https://www.linkedin.com/jobs/view/4499523905": {
+  "fit": "Location is suitable for candidate",
+  "gap": "Junior role significantly below experience level",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://nl.indeed.com/viewjob?jk=ea8465c911ae5ac0": {
+  "fit": "Netherlands-based position.",
+  "gap": "Wrong job function (Data Analytics vs Engineering).",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4499564530": {
+  "fit": "Senior level role in Amsterdam SaaS startup",
+  "gap": "Full-stack focus and missing job description details",
+  "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4431703091": {
+  "fit": "Netherlands location, strong cloud and platform expertise",
+  "gap": "SRE focus rather than Senior Backend Engineer",
+  "by": "gemini-3.5-flash"
  }
 }
