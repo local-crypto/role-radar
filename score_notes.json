@@ -12648,5 +12648,10 @@
   "fit": "Matches Java backend technical stack",
   "gap": "Requires Dutch language fluency, not a fit",
   "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4477153237": {
+  "fit": "Software engineer role in target location",
+  "gap": "Missing job description to evaluate stack",
+  "by": "gemini-3.5-flash"
  }
 }
