@@ -12698,5 +12698,50 @@
   "fit": "AI engineering focus matches interest",
   "gap": "Lead title, missing description, potential Dutch requirement",
   "by": "gemini-3.5-flash"
+ },
+ "https://nl.indeed.com/viewjob?jk=4ad6e34a99f0ad6c": {
+  "fit": "mid-level, Dutch required",
+  "gap": "senior level, stack mismatch",
+  "by": "groq gpt-oss-120b"
+ },
+ "https://jobs.bendingspoons.com/positions/6b1d7ac3f9fa2ea8a94be7de": {
+  "fit": "Matches backend software engineer role type.",
+  "gap": "Vague description and potential relocation/visa issues.",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4499567531": {
+  "fit": "Relevant location and cloud domain match.",
+  "gap": "Title implies IT support, description missing.",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://nl.indeed.com/viewjob?jk=b72546386821df9b": {
+  "fit": "Netherlands based",
+  "gap": "Non-engineering, analyst role, data-focused mismatch",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.werkendoejebij.nl/vacatures/tech-lead-identity-authentication-amsterdam-400981": {
+  "fit": "Backend identity domain in Netherlands location",
+  "gap": "Dutch company likely requiring Dutch language",
+  "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4447084255": {
+  "fit": "infra ops, not backend",
+  "gap": "no Java/backend focus",
+  "by": "groq gpt-oss-120b"
+ },
+ "https://www.linkedin.com/jobs/view/4491920949": {
+  "fit": "Matches senior level and location",
+  "gap": "Primary tech stack is backend, not fullstack",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4492849767": {
+  "fit": "Alignment with AI/ML interests",
+  "gap": "Management role; not an IC position",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4500518722": {
+  "fit": "none",
+  "gap": "Student role, inappropriate seniority, not engineering",
+  "by": "gemini-3.1-flash-lite"
  }
 }
