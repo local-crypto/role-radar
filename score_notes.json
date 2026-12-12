@@ -12653,5 +12653,50 @@
   "fit": "Software engineer role in target location",
   "gap": "Missing job description to evaluate stack",
   "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4499675341": {
+  "fit": "Backend Java possible",
+  "gap": "Unclear tech stack",
+  "by": "groq gpt-oss-120b"
+ },
+ "https://www.linkedin.com/jobs/view/4499530583": {
+  "fit": "Matches Senior DevOps and cloud expertise.",
+  "gap": "Data engineering focus deviates from core backend.",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4498704412": {
+  "fit": "Senior level engineering role in Netherlands",
+  "gap": "Data engineering focus, not core backend engineering",
+  "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4499274292": {
+  "fit": "Matches AI infrastructure and engineering seniority",
+  "gap": "Research focus may diverge from backend expertise",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4468322885": {
+  "fit": "Python backend engineer at telecom infrastructure company",
+  "gap": "Python primary instead of Java",
+  "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4492420304": {
+  "fit": "Matches platform engineering and seniority level",
+  "gap": "Company tier and domain are lower priority",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4492427137": {
+  "fit": "Backend, data tech experience",
+  "gap": "Data platform focus, different domain",
+  "by": "groq gpt-oss-120b"
+ },
+ "https://www.linkedin.com/jobs/view/4468899926": {
+  "fit": "Matches Senior title and DevOps/Platform skill set",
+  "gap": "DevOps focus diverges from target Backend roles",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4393513436": {
+  "fit": "AI engineering focus matches interest",
+  "gap": "Lead title, missing description, potential Dutch requirement",
+  "by": "gemini-3.5-flash"
  }
 }
