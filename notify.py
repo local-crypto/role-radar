@@ -31,6 +31,8 @@ import llm_score
 
 SENDER_EMAIL  = os.environ.get('SENDER_EMAIL', 'puneetkumarait@gmail.com')
 NOTIFY_EMAIL  = os.environ.get('NOTIFY_EMAIL', 'puneetjakhar1996@gmail.com')
+# Extra recipients: comma-separated, from the NOTIFY_EMAIL_EXTRA secret (kept out of this public repo).
+RECIPIENTS    = [e.strip() for e in (NOTIFY_EMAIL + ',' + os.environ.get('NOTIFY_EMAIL_EXTRA', '')).split(',') if e.strip()]
 GMAIL_PASS    = os.environ.get('GMAIL_APP_PASSWORD', '')
 DASHBOARD_URL = os.environ.get('DASHBOARD_URL', 'https://puneetjakhar.github.io/nl-jobs-dashboard/')
 ANTHROPIC_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
@@ -356,11 +358,11 @@ def send_email(subject, html_body):
     msg = MIMEMultipart('alternative')
     msg['Subject'] = subject
     msg['From']    = SENDER_EMAIL
-    msg['To']      = NOTIFY_EMAIL
+    msg['To']      = ', '.join(RECIPIENTS)
     msg.attach(MIMEText(html_body, 'html'))
     with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
         smtp.login(SENDER_EMAIL, GMAIL_PASS)
-        smtp.sendmail(SENDER_EMAIL, NOTIFY_EMAIL, msg.as_string())
+        smtp.sendmail(SENDER_EMAIL, RECIPIENTS, msg.as_string())
     print(f'Email sent: {subject}')
 
 # ── Modes ──────────────────────────────────────────────────────────────────────

@@ -103,6 +103,7 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
           NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+          NOTIFY_EMAIL_EXTRA: ${{ secrets.NOTIFY_EMAIL_EXTRA }}
           DASHBOARD_URL: https://puneetjakhar.github.io/nl-jobs-dashboard/
 
       # Daily 24h summary at 20:30 Amsterdam time (DST-aware, see notify.py daily_if_due).
@@ -123,6 +124,7 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
           NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+          NOTIFY_EMAIL_EXTRA: ${{ secrets.NOTIFY_EMAIL_EXTRA }}
           DASHBOARD_URL: https://puneetjakhar.github.io/nl-jobs-dashboard/
 
       - name: Rebuild dashboard with AI scores
