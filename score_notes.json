@@ -12773,5 +12773,10 @@
   "fit": "Good match for platform and cloud-native stack",
   "gap": "Missing job description details and title misaligned",
   "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4501746134": {
+  "fit": "Senior backend role located in the Netherlands",
+  "gap": "Requires .NET SQL primary focus instead Java",
+  "by": "gemini-3.5-flash"
  }
 }
