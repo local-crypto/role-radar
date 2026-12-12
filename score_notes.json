@@ -12768,5 +12768,10 @@
   "fit": "Netherlands location, strong cloud and platform expertise",
   "gap": "SRE focus rather than Senior Backend Engineer",
   "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4458347897": {
+  "fit": "Good match for platform and cloud-native stack",
+  "gap": "Missing job description details and title misaligned",
+  "by": "gemini-3.5-flash"
  }
 }
