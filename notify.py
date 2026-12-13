@@ -28,6 +28,7 @@ BACKFILL_SECONDS = 240
 
 sys.path.insert(0, BASE_DIR)
 import llm_score
+from job_policy import classify_job
 
 SENDER_EMAIL  = os.environ.get('SENDER_EMAIL', '').strip()
 # Comma-separated so additional inboxes can be added later. Never fall back to the original owner's inbox.
@@ -45,7 +46,7 @@ if not NOTIFY_EMAILS:
     ])) or 'vanshrana2012@gmail.com'
 RECIPIENTS = parse_recipients(NOTIFY_EMAILS)
 GMAIL_PASS    = os.environ.get('GMAIL_APP_PASSWORD', '')
-DASHBOARD_URL = os.environ.get('DASHBOARD_URL', 'https://puneetjakhar.github.io/nl-jobs-dashboard/')
+DASHBOARD_URL = os.environ.get('DASHBOARD_URL', '').strip()
 ANTHROPIC_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
 
 # ── Score cache ────────────────────────────────────────────────────────────────
@@ -77,17 +78,7 @@ def _save_score_cache():
 
 # ── Rule-based fallback ────────────────────────────────────────────────────────
 
-PUNEET_SKILLS = [
-    "java", "python", "c#", "spring boot", "spring", "kotlin", "groovy",
-    "microservices", "kubernetes", "k8s", "docker", "helm", "argocd",
-    "ci/cd", "cicd", "kafka", "messaging", "event-driven", "postgresql",
-    "mongodb", "cosmosdb", "redis", "gcp", "aws", "azure", "cloud",
-    "platform", "devops", "sre", "ai", "llm", "langchain", "langgraph",
-    "openai", "ml", "machine learning", "backend", "backend engineer",
-    "software engineer", "platform engineer", "rest", "api", "rest api",
-    "distributed", "scalability", "observability", "prometheus", "grafana",
-    "elasticsearch", "fintech", "payments", "banking",
-]
+CANDIDATE_SKILLS = []  # Populate only after the candidate shares their skills/resume.
 
 ROLE_MAP = {
     'senior software engineer': 30,
@@ -115,7 +106,7 @@ def _rule_score(job) -> int:
     score += role_score
     seen_skills = set()
     skill_pts = 0
-    for s in PUNEET_SKILLS:
+    for s in CANDIDATE_SKILLS:
         if s not in seen_skills and s in text:
             skill_pts += 3
             seen_skills.add(s)
@@ -132,47 +123,8 @@ def _rule_score(job) -> int:
 
 # ── AI scorer ──────────────────────────────────────────────────────────────────
 
-PUNEET_PROFILE = """Puneet Kumar is a Senior Software Engineer with 8 years of experience, based in the Netherlands (Rotterdam). He is actively looking for his next role.
+CANDIDATE_PROFILE = """Candidate profile has not been provided yet. Score only against the stated target: India-based SDE2 / Software Engineer II roles. Do not infer personal skills, experience, location preferences, or qualifications. Flag unknown profile fit as unknown."""
 
-TECHNICAL EXPERTISE
-- Languages: Java (primary), Python, Kotlin, Groovy, C#
-- Frameworks: Spring Boot, Spring Cloud, Micronaut
-- Architecture: Microservices, event-driven systems, distributed systems
-- Cloud & DevOps: GCP, AWS, Azure, Kubernetes, Docker, Helm, ArgoCD, CI/CD
-- Data & Messaging: Kafka, PostgreSQL, MongoDB, CosmosDB, Redis, Elasticsearch, Azure Service Bus
-- Observability: Prometheus, Grafana, OpenTelemetry
-- AI/ML: LangChain, LangGraph, LLM integration, OpenAI APIs
-
-BACKGROUND & DOMAIN
-- 5 years at Vodafone in telecom platform engineering
-- Experience in fintech, payments, banking platforms
-- Strong in building scalable backend systems, platform engineering, and developer tooling
-
-TARGET ROLES (priority order)
-1. Senior Software Engineer (backend/Java/Python focus)
-2. Senior Backend Engineer
-3. Senior Platform Engineer / Staff Engineer (individual contributor)
-4. AI/ML Engineer / AI Platform Engineer
-5. Software Engineer (if strong tech stack match)
-
-PREFERRED COMPANIES: Adyen, Booking.com, Databricks, GitLab, Elastic, Backbase, Bitvavo, JetBrains, Confluent, Miro, MongoDB, Datadog, Flow Traders, Catawiki
-
-NOT A FIT
-- Staff/Principal/Engineering Manager titles (too senior, people management)
-- Roles requiring Dutch language fluency
-- Roles that won't sponsor visa/relocation
-- Pure frontend, mobile, or QA roles
-- Data Science / Analytics (not engineering)
-
-SCORING RUBRIC
-90-100: Perfect fit — Senior SWE/Backend/Platform at a top company with Java/cloud/Kafka stack
-75-89:  Strong fit — right seniority + 2 of 3 (stack, domain, company tier)
-60-74:  Good fit — right role type, partial stack match
-45-59:  Decent — adjacent role or strong stack but wrong seniority/domain
-30-44:  Weak — some relevance but significant mismatch
-0-29:   Not a fit — wrong function, Dutch required, or no visa support
-
-PENALISE heavily for: Dutch language required, staff/principal/manager title, no visa sponsorship, frontend/mobile/QA only"""
 
 def _ai_score(job):
     """Return (score 0-99, notes dict) from the LLM chain, or (None, None) if no provider answered."""
@@ -181,7 +133,7 @@ def _ai_score(job):
     location = job.get('location') or ''
     desc     = (job.get('description') or '')[:2000]
 
-    prompt = f"""Score this job opportunity for Puneet on a scale of 0-100.
+    prompt = f"""Score this job opportunity for the candidate on a scale of 0-100.
 
 Job title: {title}
 Company: {company}
@@ -191,7 +143,7 @@ Description: {desc or '(no description available)'}
 Respond with only a JSON object:
 {{"score": <integer 0-100>, "fit": "<why it matches, max 8 words>", "gap": "<why it may not match, max 8 words, or 'none'>"}}"""
 
-    data, by = llm_score.ask_json(PUNEET_PROFILE, prompt)
+    data, by = llm_score.ask_json(CANDIDATE_PROFILE, prompt)
     if not data:
         return None, None
     try:
@@ -269,8 +221,13 @@ def build_rows(scored):
         url   = job.get('job_url') or job.get('url') or job.get('careers_url') or '#'
         title = job.get('job_title') or 'Unknown'
         co    = job.get('company') or ''
-        loc   = job.get('location') or 'Netherlands'
+        loc   = job.get('location') or 'India'
         date  = job.get('date_posted') or ''
+        status = job.get('salary_status', 'unverified')
+        category = job.get('category', 'interview_practice')
+        ctc = job.get('ctc_lpa')
+        compensation = f'₹{ctc:g} LPA' if ctc is not None else 'CTC unverified'
+        category_label = 'Qualified ≥₹60 LPA' if category == 'qualified' else 'Interview practice'
         color = match_color(pct)
         notes = _score_notes.get(job.get('job_url') or job.get('url') or '')
         if notes:
@@ -289,6 +246,7 @@ def build_rows(scored):
             f'<div style="font-size:12px;margin-top:3px">{why}</div></td>'
             f'<td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#475569">{co}</td>'
             f'<td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:12px">{loc}</td>'
+            f'<td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:12px">{html.escape(compensation)}<br>{html.escape(category_label)}</td>'
             f'<td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#94a3b8;font-size:12px">{date}</td>'
             f'<td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center">'
             f'<a href="{url}" style="background:#2E74B5;color:#fff;padding:4px 12px;border-radius:6px;text-decoration:none;font-size:12px;white-space:nowrap">Apply</a></td>'
@@ -324,6 +282,7 @@ def build_email(heading, subheading, scored):
             <th style="padding:9px 8px;text-align:left;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase">Role</th>
             <th style="padding:9px 8px;text-align:left;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase">Company</th>
             <th style="padding:9px 8px;text-align:left;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase">Location</th>
+            <th style="padding:9px 8px;text-align:left;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase">Compensation / category</th>
             <th style="padding:9px 8px;text-align:left;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase">Posted</th>
             <th></th>
           </tr>
@@ -345,7 +304,7 @@ def build_email(heading, subheading, scored):
       <p style="margin:5px 0 0;color:#dbeafe;font-size:13px">{subheading}</p>
     </div>
     <div style="padding:20px 28px">
-      <a href="{DASHBOARD_URL}" style="display:inline-block;background:{header_col};color:#fff;padding:8px 20px;border-radius:8px;text-decoration:none;font-weight:600;margin-bottom:20px">Open Dashboard</a>
+      {f'<a href="{html.escape(DASHBOARD_URL, quote=True)}" style="display:inline-block;background:{header_col};color:#fff;padding:8px 20px;border-radius:8px;text-decoration:none;font-weight:600;margin-bottom:20px">Open Dashboard</a>' if DASHBOARD_URL else ''}
 {sections}
     </div>
   </div>
@@ -483,7 +442,9 @@ def main():
     daily_mode = '--daily' in sys.argv or '--daily-if-due' in sys.argv
     _load_score_cache()
     llm_score.stop_after(300)   # AI-score for at most 5 min; anything left gets a rule score now, AI next run
-    all_jobs = load_all_jobs()
+    all_jobs = [job for job in load_all_jobs() if classify_job(job)]
+    for job in all_jobs:
+        job.update(classify_job(job))
     if not all_jobs:
         print('No jobs found')
         return

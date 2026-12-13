@@ -13,10 +13,7 @@ name: Hourly Daytime Job Crawl + Notify
 #   NOTIFY_EMAILS       = Comma-separated recipient addresses (defaults to Vanshika)
 
 on:
-  schedule:
-    - cron: '19 6-11,13-19 * * *'  # hourly ~08:00-21:00 CEST, minus 14:00 (separate line), offset :19: new jobs email
-    - cron: '19 22 * * *'          # 00:00 CEST (Amsterdam midnight): new jobs email
-    - cron: '19 12 * * *'          # 14:00 CEST: new jobs email
+  # Scheduled execution intentionally disabled until fork setup is verified.
   workflow_dispatch:
     inputs:
       daily:
@@ -84,14 +81,7 @@ jobs:
 
       - name: Run portal + LinkedIn crawl in parallel
         run: |
-          python crawl_jobs.py --force --no-linkedin &
-          PORTAL_PID=$!
-          python crawl_jobs.py linkedin --force &
-          LINKEDIN_PID=$!
-          wait $PORTAL_PID
-          PORTAL_EXIT=$?
-          wait $LINKEDIN_PID
-          exit $PORTAL_EXIT
+          python crawl_jobs.py linkedin --force
 
       - name: Send hourly new-jobs email
         if: "!(github.event_name == 'workflow_dispatch' && github.event.inputs.daily == 'true')"
@@ -103,7 +93,6 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
           NOTIFY_EMAILS: ${{ secrets.NOTIFY_EMAILS }}
-          DASHBOARD_URL: https://puneetjakhar.github.io/nl-jobs-dashboard/
 
       # Daily 24h summary at 20:30 Amsterdam time (DST-aware, see notify.py daily_if_due).
       # Every run checks: the ~20:00 run waits until 20:30 and sends; if that run is missing,
@@ -123,7 +112,6 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
           NOTIFY_EMAILS: ${{ secrets.NOTIFY_EMAILS }}
-          DASHBOARD_URL: https://puneetjakhar.github.io/nl-jobs-dashboard/
 
       - name: Rebuild dashboard with AI scores
         run: |
@@ -147,18 +135,4 @@ jobs:
           git add crawled_jobs.json linkedin_jobs.json job-search.html seen_jobs.json score_cache.json score_notes.json daily_sent.json || true
           git diff --staged --quiet || git commit -m "chore: job data $(date -u +%Y-%m-%dT%H:%M)Z"
           git pull --no-rebase -X ours --no-edit origin main
-          git push
-
-      - name: Deploy dashboard to public GitHub Pages repo
-        env:
-          GH_PAT: ${{ secrets.GH_PAT }}
-        run: |
-          git clone --depth 1 https://x-access-token:${GH_PAT}@github.com/puneetjakhar/nl-jobs-dashboard.git _dashboard
-          cp job-search.html _dashboard/index.html
-          cp autoapply.html _dashboard/autoapply.html
-          cd _dashboard
-          git config user.email "github-actions@github.com"
-          git config user.name "GitHub Actions"
-          git add index.html autoapply.html
-          git diff --staged --quiet || git commit -m "Update dashboard $(date -u +%Y-%m-%dT%H:%M)Z"
           git push

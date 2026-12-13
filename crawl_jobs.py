@@ -28,6 +28,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
 from urllib.parse import urljoin, urlencode, urlparse
+from job_policy import classify_job
 
 try:
     import requests
@@ -1274,17 +1275,8 @@ FETCHERS = {
 # ── LinkedIn via JobSpy ───────────────────────────────────────────────────────
 
 LINKEDIN_SEARCHES = [
-    # Software / backend
-    'senior software engineer', 'software engineer', 'senior backend engineer', 'backend engineer',
-    'staff software engineer', 'tech lead software', 'full stack engineer',
-    # Languages
-    'java developer', 'senior java engineer', 'python engineer', 'kotlin engineer', '.NET developer',
-    # Platform / cloud / reliability
-    'platform engineer', 'devops engineer', 'site reliability engineer', 'cloud engineer',
-    'kubernetes engineer', 'developer experience engineer',
-    # AI
-    'AI engineer', 'machine learning engineer', 'MLOps engineer', 'generative AI engineer',
-    'agentic AI engineer', 'forward deployed engineer',
+    'SDE 2', 'SDE II', 'Software Engineer II', 'Software Development Engineer II',
+    'Backend Engineer II', 'mid level software engineer', 'senior software engineer',
 ]
 LINKEDIN_SITES = ['linkedin', 'indeed']
 LINKEDIN_RESULTS_PER_SEARCH = 50
@@ -1309,8 +1301,8 @@ def fetch_linkedin_jobs(force: bool = False) -> list[dict]:
             return scrape_jobs(
                 site_name=LINKEDIN_SITES,
                 search_term=term,
-                location='Netherlands',
-                country_indeed='Netherlands',
+                location='India',
+                country_indeed='India',
                 results_wanted=LINKEDIN_RESULTS_PER_SEARCH,
                 hours_old=LINKEDIN_HOURS_OLD,
                 linkedin_fetch_description=False,
@@ -1338,7 +1330,7 @@ def fetch_linkedin_jobs(force: bool = False) -> list[dict]:
             continue
         if _NOT_TARGET_RE.search(title):
             continue
-        all_jobs.append({
+        job = {
             'company': str(row.get('company', '')),
             'job_title': title,
             'location': str(row.get('location', '')),
@@ -1348,9 +1340,14 @@ def fetch_linkedin_jobs(force: bool = False) -> list[dict]:
             'relocation_support': None,
             'date_posted': str(row.get('date_posted', '') or ''),
             'description': str(row.get('description', '') or ''),
+            'salary': str(row.get('min_amount', '') or row.get('salary', '') or ''),
             'recruiter_email': None,
             'notes': 'Via LinkedIn / JobSpy.',
-        })
+        }
+        policy = classify_job(job)
+        if policy:
+            job.update(policy)
+            all_jobs.append(job)
 
     print(f'  ✅ LinkedIn: {len(all_jobs)} unique jobs')
     with _crawl_cache_lock:

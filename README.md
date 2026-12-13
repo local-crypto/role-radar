@@ -1,58 +1,17 @@
-# role-radar
+# Role Radar — India SDE2 fork
 
-Automated job crawler for the Netherlands. Scrapes company career pages and
-LinkedIn on a schedule, scores each hit with Claude, and emails a filtered
-digest twice per day plus hourly during Amsterdam waking hours.
+This fork is being prepared for India-based SDE2 / Software Engineer II searches. It separates roles with explicitly disclosed annual CTC of at least ₹60 LPA (qualified) from relevant practice roles with lower or undisclosed compensation (interview_practice). Undisclosed salary is never treated as meeting the threshold.
 
-## Pipeline
+## Safety / activation status
 
-- **Crawler** — `crawl_jobs.py` runs in two parallel modes: `--no-linkedin`
-  for company career portals, and `linkedin` for the LinkedIn search API.
-- **Scoring** — `notify.py` calls Claude Sonnet on each new job with a
-  candidate profile embedded in the module. Scored results are cached in
-  `score_cache.json` so re-runs stay cheap.
-- **Email** — `notify.py` sends hourly digests via Gmail SMTP and a fuller
-  24-hour summary at 14:00 CEST.
-- **Dashboard** — the workflow injects the fresh scored jobs into
-  `job-search.html` and pushes the rendered HTML to a separate Pages repo.
-- **PII hygiene** — `strip_pii.py` runs before every commit and removes any
-  recruiter contact fields the crawlers may have collected. No third-party
-  personal data lands in a public commit.
+Scheduled runs are intentionally disabled. Do not enable a schedule until the owner's profile and dashboard destination are configured and a manual run has verified email delivery and data publication. This fork currently has no candidate resume/skills, no confirmed Pages destination, and no verified workflow run. The workflow no longer deploys to the upstream owner's dashboard.
 
-## Running it
+## Email configuration
 
-Everything runs on GitHub Actions on a cron schedule. To run it against your
-own inbox and profile you need:
+Set repository Actions secrets SENDER_EMAIL and GMAIL_APP_PASSWORD; set NOTIFY_EMAILS to a comma-separated list (currently defaults to vanshrana2012@gmail.com). The recipient parser trims duplicates. A valid sender account is still required to deliver mail.
 
-1. Set these five secrets at `Settings → Secrets and variables → Actions`
-   (or `gh secret set <NAME> --repo <owner>/<repo>`):
+## Local checks
 
-   | Secret | Purpose |
-   |---|---|
-   | `GMAIL_APP_PASSWORD` | 16-char Gmail app password for the sender account |
-   | `GH_PAT` | PAT with `repo` scope, used only to push compiled HTML to your Pages repo |
-   | `ANTHROPIC_API_KEY` | Claude scoring calls in `notify.py` |
-   | `SENDER_EMAIL` | Gmail address the crawler sends from |
-   | `NOTIFY_EMAILS` | Comma-separated recipient list; defaults to `vanshrana2012@gmail.com` |
+    python3 -m unittest discover -s tests -v
 
-2. Update `DASHBOARD_URL` in `.github/workflows/crawl.yml` and the target
-   repo name in the `Deploy dashboard to public GitHub Pages repo` step to
-   match your own Pages repo.
-3. Update the candidate profile embedded in `notify.py` (skill list, prompt)
-   to your own background — the scoring is personalised and will not be
-   meaningful without it.
-
-## Local dev
-
-```bash
-pip install -r requirements.txt
-python crawl_jobs.py --force --no-linkedin
-python crawl_jobs.py linkedin --force
-python notify.py
-```
-
-## Notes on scraping
-
-Third-party job aggregators change their markup and rate-limit aggressively.
-Expect the crawlers to break periodically and need attention. LinkedIn in
-particular has terms that restrict automated access; use accordingly.
+Job discovery uses LinkedIn/Indeed via JobSpy with India location. Salary is inferred only from explicit INR/LPA/lakh/crore annual compensation in listing text; ambiguous or missing salary is classified as unverified and practice-only.
