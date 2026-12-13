@@ -21,7 +21,8 @@ LINKEDIN_FILE = os.path.join(BASE_DIR, 'linkedin_jobs.json')
 SEEN_FILE     = os.path.join(BASE_DIR, 'seen_jobs.json')
 SCORE_FILE    = os.path.join(BASE_DIR, 'score_cache.json')
 NOTES_FILE    = os.path.join(BASE_DIR, 'score_notes.json')   # url -> {fit, gap, by}; marks AI-scored jobs
-DAILY_FILE     = os.path.join(BASE_DIR, 'daily_sent.json')   # {last: YYYY-MM-DD, Amsterdam date}
+DAILY_FILE     = os.path.join(BASE_DIR, 'daily_sent.json')
+PRACTICE_SEEN_FILE = os.path.join(BASE_DIR, 'practice_seen.json')   # {last: YYYY-MM-DD, Amsterdam date}
 DAILY_AT       = (20, 30)                                    # Amsterdam local time, DST-aware
 BACKFILL_LIMIT = int(os.environ.get('BACKFILL_LIMIT', '20'))
 BACKFILL_SECONDS = 240
@@ -123,23 +124,14 @@ def _rule_score(job) -> int:
 
 # ── AI scorer ──────────────────────────────────────────────────────────────────
 
-CANDIDATE_PROFILE = """Candidate is a software engineer with 8 years of experience, now targeting India-based SDE2 / Software Engineer II roles.
+PROFILE_FILE = os.path.join(BASE_DIR, 'candidate_profile.json')
+_profile_state = _load_json(PROFILE_FILE)
+_saved_profile = _profile_state.get('profile', '') if isinstance(_profile_state, dict) else ''
+CANDIDATE_PROFILE = str(_saved_profile).strip() or (
+    "Software engineering candidate seeking backend/SDE2 roles. Prefer roles with "
+    "distributed systems, cloud, platform, and backend engineering responsibilities."
+)
 
-TECHNICAL EXPERTISE
-- Languages: Java (primary), Python, Kotlin, Groovy, C#
-- Frameworks: Spring Boot, Spring Cloud, Micronaut
-- Architecture: Microservices, event-driven systems, distributed systems
-- Cloud & DevOps: GCP, AWS, Azure, Kubernetes, Docker, Helm, ArgoCD, CI/CD
-- Data & Messaging: Kafka, PostgreSQL, MongoDB, CosmosDB, Redis, Elasticsearch, Azure Service Bus
-- Observability: Prometheus, Grafana, OpenTelemetry
-- AI/ML: LangChain, LangGraph, LLM integration, OpenAI APIs
-
-BACKGROUND & DOMAIN
-- 5 years in telecom platform engineering
-- Experience in fintech, payments, and banking platforms
-- Strong in scalable backend systems, platform engineering, and developer tooling
-
-Prefer backend/SDE2 jobs matching this stack; exclude management, frontend-only, mobile-only, QA-only, and data-science-only roles. Evaluate Indian location and compensation separately from skills fit."""
 
 
 def _ai_score(job):
@@ -234,16 +226,19 @@ def match_color(pct):
 def build_rows(scored):
     rows = ''
     for job, pct in scored:
-        url   = job.get('job_url') or job.get('url') or job.get('careers_url') or '#'
-        title = job.get('job_title') or 'Unknown'
-        co    = job.get('company') or ''
-        loc   = job.get('location') or 'India'
-        date  = job.get('date_posted') or ''
-        status = job.get('salary_status', 'unverified')
+        url   = html.escape(str(job.get('job_url') or job.get('url') or job.get('careers_url') or '#'), quote=True)
+        title = html.escape(str(job.get('job_title') or 'Unknown'))
+        co    = html.escape(str(job.get('company') or ''))
+        loc   = html.escape(str(job.get('location') or ''))
+        date  = html.escape(str(job.get('date_posted') or ''))
         category = job.get('category', 'interview_practice')
-        ctc = job.get('ctc_lpa')
-        compensation = f'₹{ctc:g} LPA' if ctc is not None else 'CTC unverified'
-        category_label = 'Qualified ≥₹60 LPA' if category == 'qualified' else 'Interview practice'
+        ctc_min = job.get('ctc_min_lpa')
+        ctc_max = job.get('ctc_max_lpa')
+        if ctc_min is not None and ctc_max is not None:
+            compensation = f'₹{ctc_min:g}–{ctc_max:g} LPA'
+        else:
+            compensation = 'CTC unverified'
+        category_label = 'India SDE2 · ≥₹60 LPA' if category == 'qualified' else 'Small-company practice · ₹30–60 LPA'
         color = match_color(pct)
         notes = _score_notes.get(job.get('job_url') or job.get('url') or '')
         if notes:
@@ -340,16 +335,21 @@ def scored_by(scored) -> str:
 def hourly_email_subject(count, now_str):
     return f'{count} new India SDE2 jobs | {now_str} UTC'
 
+
+def practice_email_subject(count, now_str):
+    return f'{count} new interview practice roles 30-60 LPA | {now_str} UTC'
+
+
 def send_email(subject, html_body):
     if not GMAIL_PASS:
         print('GMAIL_APP_PASSWORD not set, skipping email')
-        return
+        return False
     if not SENDER_EMAIL:
         print('SENDER_EMAIL not set, skipping email')
-        return
+        return False
     if not RECIPIENTS:
         print('No email recipients configured, skipping email')
-        return
+        return False
     msg = MIMEMultipart('alternative')
     msg['Subject'] = subject
     msg['From']    = SENDER_EMAIL
@@ -359,63 +359,118 @@ def send_email(subject, html_body):
         smtp.login(SENDER_EMAIL, GMAIL_PASS)
         smtp.sendmail(SENDER_EMAIL, RECIPIENTS, msg.as_string())
     print(f'Email sent: {subject}')
+    return True
 
 # ── Modes ──────────────────────────────────────────────────────────────────────
 
-def run_hourly(all_jobs, seen):
-    now_iso = datetime.now(timezone.utc).isoformat()
-    new_jobs = [j for j in all_jobs if (j.get('job_url') or j.get('url')) and
-                (j.get('job_url') or j.get('url')) not in seen]
-    if not new_jobs:
-        print(f'No new jobs (tracking {len(seen)} seen)')
-        return seen
-
-    print(f'Scoring {len(new_jobs)} new jobs via LLM chain...')
-    scored = score_jobs_parallel(new_jobs)
-    _save_score_cache()
-
-    print(f'{len(scored)} new jobs found:')
-    for j, pct in scored[:10]:
-        print(f'  {pct}% | {j.get("job_title")} @ {j.get("company")}')
-
-    now_str = datetime.now(timezone.utc).strftime('%b %d %H:%M')
-    html = build_email(
-        f'{len(scored)} new job{"s" if len(scored) != 1 else ""} found',
+def _send_category(category_jobs, subject, heading, now_str):
+    if not category_jobs:
+        return False, []
+    scored = score_jobs_parallel(category_jobs)
+    if not scored:
+        return False, []
+    body = build_email(
+        heading,
         f'{scored_by(scored)} · Crawled at {now_str} UTC',
         scored,
     )
-    send_email(hourly_email_subject(len(scored), now_str), html)
+    return send_email(subject, body), scored
 
-    for j, _ in scored:
-        url = j.get('job_url') or j.get('url')
-        if url:
-            seen[url] = now_iso
-    return seen
 
-def run_daily(all_jobs, seen):
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
-    jobs_24h = [
-        j for j in all_jobs
-        if (j.get('job_url') or j.get('url')) and
-        (j.get('job_url') or j.get('url')) in seen
-        and datetime.fromisoformat(seen[j.get('job_url') or j.get('url')]).replace(tzinfo=timezone.utc) >= cutoff
-    ]
-    if not jobs_24h:
-        print('No jobs seen in last 24h for daily report')
-        return
+def _load_practice_seen():
+    return _load_json(PRACTICE_SEEN_FILE)
 
-    print(f'Scoring {len(jobs_24h)} jobs for daily report (cached scores reused)...')
-    scored = score_jobs_parallel(jobs_24h)
+
+def _save_practice_seen(seen):
+    with open(PRACTICE_SEEN_FILE, 'w') as f:
+        json.dump(seen, f, indent=2)
+
+
+def run_hourly(all_jobs, seen, practice_seen=None):
+    practice_seen = practice_seen if practice_seen is not None else _load_practice_seen()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    now_str = datetime.now(timezone.utc).strftime('%b %d %H:%M')
+    qualified = [j for j in all_jobs if j.get('category') == 'qualified']
+    practice = [j for j in all_jobs if j.get('category') == 'interview_practice']
+    new_qualified = [j for j in qualified if (j.get('job_url') or j.get('url')) and
+                     (j.get('job_url') or j.get('url')) not in seen]
+    new_practice = [j for j in practice if (j.get('job_url') or j.get('url')) and
+                    (j.get('job_url') or j.get('url')) not in practice_seen]
+
+    if not new_qualified and not new_practice:
+        print(f'No new qualifying or practice jobs (tracking {len(seen)} qualified, {len(practice_seen)} practice)')
+        return seen, practice_seen
+
+    if new_qualified:
+        print(f'Scoring {len(new_qualified)} new qualified jobs...')
+        sent, scored = _send_category(
+            new_qualified, hourly_email_subject(len(new_qualified), now_str),
+            f'{len(new_qualified)} new India SDE2 roles ≥₹60 LPA', now_str,
+        )
+        if sent:
+            for job, _ in scored:
+                url = job.get('job_url') or job.get('url')
+                if url:
+                    seen[url] = now_iso
+        else:
+            print('Qualified jobs remain unseen because delivery was not confirmed')
+
+    if new_practice:
+        print(f'Scoring {len(new_practice)} new practice jobs...')
+        sent, scored = _send_category(
+            new_practice, practice_email_subject(len(new_practice), now_str),
+            f'{len(new_practice)} new global interview-practice roles at small companies', now_str,
+        )
+        if sent:
+            for job, _ in scored:
+                url = job.get('job_url') or job.get('url')
+                if url:
+                    practice_seen[url] = now_iso
+        else:
+            print('Practice jobs remain unseen because delivery was not confirmed')
+
     _save_score_cache()
+    return seen, practice_seen
 
-    today = datetime.now(timezone.utc).strftime('%b %d, %Y')
-    html = build_email(
-        f'Daily Report: {len(scored)} jobs in the last 24 hours',
-        f'{today} | {scored_by(scored)} | Grouped by source, sorted by match',
-        scored,
-    )
-    send_email(f'Daily job report | {len(scored)} jobs | {today}', html)
-    print(f'Daily report sent: {len(scored)} jobs')
+
+def _recently_seen(jobs, seen, cutoff):
+    result = []
+    for job in jobs:
+        url = job.get('job_url') or job.get('url')
+        if not url or url not in seen:
+            continue
+        try:
+            stamped = datetime.fromisoformat(seen[url]).replace(tzinfo=timezone.utc)
+        except (TypeError, ValueError):
+            continue
+        if stamped >= cutoff:
+            result.append(job)
+    return result
+
+
+def run_daily(all_jobs, seen, practice_seen=None):
+    practice_seen = practice_seen if practice_seen is not None else _load_practice_seen()
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+    now_str = datetime.now(timezone.utc).strftime('%b %d, %Y')
+    success = True
+    for category, store, subject_prefix, heading_prefix in (
+        ('qualified', seen, 'Daily India SDE2 report', 'Daily India SDE2 roles ≥₹60 LPA'),
+        ('interview_practice', practice_seen, 'Daily interview practice report', 'Daily global small-company practice roles 30–60 LPA'),
+    ):
+        jobs = _recently_seen([j for j in all_jobs if j.get('category') == category], store, cutoff)
+        if not jobs:
+            continue
+        scored = score_jobs_parallel(jobs)
+        body = build_email(
+            f'{heading_prefix}: {len(scored)}',
+            f'{now_str} | {scored_by(scored)} | Sorted by match',
+            scored,
+        )
+        if not send_email(f'{subject_prefix} | {len(scored)} jobs | {now_str}', body):
+            success = False
+    _save_score_cache()
+    return success
+
 
 def backfill_scores(all_jobs):
     """AI-score up to BACKFILL_LIMIT listed jobs that have no AI score yet (rule-scored while AI was down)."""
@@ -451,32 +506,36 @@ def daily_if_due(all_jobs, seen):
         wait = (target - now).total_seconds()
         print(f'Waiting {wait / 60:.0f} min to send the daily report at {target:%H:%M} Amsterdam')
         time.sleep(wait)
-    run_daily(all_jobs, seen)
-    with open(DAILY_FILE, 'w') as f:
-        json.dump({'last': today, 'sent_at': datetime.now(timezone.utc).isoformat()}, f)
+    if run_daily(all_jobs, seen):
+        with open(DAILY_FILE, 'w') as f:
+            json.dump({'last': today, 'sent_at': datetime.now(timezone.utc).isoformat()}, f)
 
 # ── Main ───────────────────────────────────────────────────────────────────────
 
 def main():
     daily_mode = '--daily' in sys.argv or '--daily-if-due' in sys.argv
     _load_score_cache()
-    llm_score.stop_after(300)   # AI-score for at most 5 min; anything left gets a rule score now, AI next run
-    all_jobs = [job for job in load_all_jobs() if classify_job(job)]
-    for job in all_jobs:
-        job.update(classify_job(job))
+    llm_score.stop_after(300)
+    all_jobs = []
+    for job in load_all_jobs():
+        policy = classify_job(job)
+        if policy:
+            job.update(policy)
+            all_jobs.append(job)
     if not all_jobs:
-        print('No jobs found')
+        print('No qualified India SDE2 or eligible small-company practice jobs')
         return
 
     seen = load_seen()
-
+    practice_seen = _load_practice_seen()
     if '--daily-if-due' in sys.argv:
         daily_if_due(all_jobs, seen)
     elif daily_mode:
-        run_daily(all_jobs, seen)
+        run_daily(all_jobs, seen, practice_seen)
     else:
-        seen = run_hourly(all_jobs, seen)
+        seen, practice_seen = run_hourly(all_jobs, seen, practice_seen)
         save_seen(seen)
+        _save_practice_seen(practice_seen)
         backfill_scores(all_jobs)
 
 if __name__ == '__main__':

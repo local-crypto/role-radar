@@ -1,20 +1,8 @@
-name: Hourly Daytime Job Crawl + Notify
+name: Role Radar India SDE2 + Global Practice Alerts
 
-# Times are UTC (GitHub cron has no DST). Calibrated for Amsterdam summer (CEST = UTC+2).
-# Hourly ~08:00-21:00 CEST plus one at 00:00 CEST (midnight). Daily 24h summary: 20:30 Amsterdam
-# time, sent by whichever run is due (see the daily step), not by a fixed cron.
-# In winter (CET = UTC+1) local times shift one hour earlier.
-# Required GitHub Secrets:
-#   GMAIL_APP_PASSWORD  = Gmail App Password
-#   ANTHROPIC_API_KEY   = Optional Claude API key for notify.py scoring
-#   SENDER_EMAIL        = Gmail address the crawler sends from
-#   NOTIFY_EMAILS       = Comma-separated recipient addresses (default: vanshrana2012@gmail.com)
-
+# Scheduling stays paused until private cross-repository access is configured and manually verified.
+# To activate: add PRIVATE_DATA_REPO_TOKEN, run workflow_dispatch successfully, then restore the schedule.
 on:
-  schedule:
-    - cron: '19 6-11,13-19 * * *'  # Daytime hourly cadence (UTC; Amsterdam shifts with DST).
-    - cron: '19 22 * * *'          # Evening run.
-    - cron: '19 12 * * *'          # Afternoon run.
   workflow_dispatch:
     inputs:
       daily:
@@ -26,66 +14,47 @@ jobs:
   crawl-and-notify:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
 
     steps:
-      - name: Checkout repo
+      - name: Checkout code
         uses: actions/checkout@v4
         with:
           token: ${{ github.token }}
+
+      - name: Require private data access token
+        env:
+          PRIVATE_DATA_REPO_TOKEN: ${{ secrets.PRIVATE_DATA_REPO_TOKEN }}
+        run: |
+          if [ -z "$PRIVATE_DATA_REPO_TOKEN" ]; then
+            echo "::error::Add PRIVATE_DATA_REPO_TOKEN to this repository's Actions secrets before running."
+            exit 1
+          fi
+
+      - name: Checkout private runtime data
+        uses: actions/checkout@v4
+        with:
+          repository: local-crypto/role-radar-data
+          token: ${{ secrets.PRIVATE_DATA_REPO_TOKEN }}
+          path: private-data
+          persist-credentials: true
+
+      - name: Restore runtime state from private repository
+        run: python private_data.py restore --source private-data
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Cache pip dependencies
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
-          restore-keys: ${{ runner.os }}-pip-
-
       - name: Install dependencies
-        run: pip install -q requests python-jobspy python-docx lxml playwright anthropic
+        run: pip install -q requests python-jobspy beautifulsoup4 lxml
 
-      # Key the browser cache on the resolved Playwright version so a Playwright
-      # upgrade invalidates it. Without this, a stale cache serves an old browser
-      # build and every SPA site fails with "Executable doesn't exist".
-      - name: Resolve Playwright version
-        id: pw
-        run: |
-          PW_VER=$(python -c "import importlib.metadata as m; print(m.version('playwright'))")
-          echo "version=$PW_VER" >> "$GITHUB_OUTPUT"
+      - name: Run India SDE2 and global practice crawl
+        run: python crawl_jobs.py linkedin --force --no-dashboard
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ steps.pw.outputs.version }}
-
-      # Unconditional: on a version-matched cache hit this verifies the binary and
-      # skips the download (fast); on a miss it installs the correct build. --with-deps
-      # also (re)installs the system libraries the browser needs.
-      # Retries because an unreachable Ubuntu apt mirror (seen 2026-11-11) used to fail
-      # the whole run. If apt stays down, fall back to the browser alone: ubuntu-latest
-      # already ships Chromium's runtime libraries, so only optional fonts are missed.
-      - name: Install Playwright chromium + system deps
-        run: |
-          # Each attempt is capped at 4 min: a dead mirror otherwise stalls apt for ~10 min.
-          for i in 1 2; do
-            timeout 240 bash -c 'sudo apt-get update -qq && playwright install chromium --with-deps' && exit 0
-            echo "attempt $i failed, retrying in 20s"; sleep 20
-          done
-          echo "::warning::system deps install failed, falling back to browser-only install"
-          playwright install chromium
-
-      - name: Run portal + LinkedIn crawl in parallel
-        run: |
-          python crawl_jobs.py linkedin --force
-
-      - name: Send hourly new-jobs email
-        if: "!(github.event_name == 'workflow_dispatch' && github.event.inputs.daily == 'true')"
+      - name: Send hourly qualified and practice emails
+        if: ${{ !(github.event_name == 'workflow_dispatch' && github.event.inputs.daily == 'true') }}
         run: python notify.py
         env:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
@@ -95,11 +64,7 @@ jobs:
           SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
           NOTIFY_EMAILS: ${{ secrets.NOTIFY_EMAILS }}
 
-      # Daily 24h summary at 20:30 Amsterdam time (DST-aware, see notify.py daily_if_due).
-      # Every run checks: the ~20:00 run waits until 20:30 and sends; if that run is missing,
-      # the next run that evening sends it. daily_sent.json stops a second send.
-      # Manual dispatch with daily=true sends immediately.
-      - name: Send daily 24h summary (20:30 Amsterdam time)
+      - name: Send daily 24h summaries
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.daily }}" = "true" ]; then
             python notify.py --daily
@@ -114,14 +79,19 @@ jobs:
           SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
           NOTIFY_EMAILS: ${{ secrets.NOTIFY_EMAILS }}
 
-      - name: Strip PII from data files before commit
+      - name: Scrub recruiter email fields before private persistence
         run: python strip_pii.py
 
-      - name: Commit updated job data back to repo
+      - name: Persist runtime state to private repository
         run: |
+          python private_data.py save --source . --target private-data
+          cd private-data
           git config user.email "github-actions@github.com"
           git config user.name "GitHub Actions"
-          git add crawled_jobs.json linkedin_jobs.json job-search.html seen_jobs.json score_cache.json score_notes.json daily_sent.json || true
-          git diff --staged --quiet || git commit -m "chore: job data $(date -u +%Y-%m-%dT%H:%M)Z"
-          git pull --no-rebase -X ours --no-edit origin main
-          git push
+          git add -A
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: private job data $(date -u +%Y-%m-%dT%H:%M)Z"
+            git push origin HEAD
+          else
+            echo "Private runtime data unchanged"
+          fi

@@ -5,4 +5,13 @@ Resumes_2026/
 Resumes/
 crawl_cache.json
 description_cache.json
-*.log
+/private-data/
+crawled_jobs.json
+linkedin_jobs.json
+seen_jobs.json
+practice_seen.json
+score_cache.json
+score_notes.json
+daily_sent.json
+job-search.html
+candidate_profile.json

@@ -20,6 +20,7 @@ smartrecruiters / html), and any type-specific keys (see examples below).
 
 import html as html_mod
 import json
+import math
 import re
 import sys
 import time
@@ -30,13 +31,9 @@ from datetime import datetime, timezone, timedelta
 from urllib.parse import urljoin, urlencode, urlparse
 from job_policy import classify_job
 
-try:
-    import requests
-    from bs4 import BeautifulSoup
-except ImportError:
-    os.system("pip3 install requests beautifulsoup4 lxml")
-    import requests
-    from bs4 import BeautifulSoup
+from crawler_dependencies import load_html_dependencies
+
+requests, BeautifulSoup = load_html_dependencies()
 
 # ── Target role keywords (case-insensitive substring match) ──────────────────
 TARGET_ROLES = [
@@ -1278,16 +1275,60 @@ LINKEDIN_SEARCHES = [
     'SDE 2', 'SDE II', 'Software Engineer II', 'Software Development Engineer II',
     'Backend Engineer II', 'mid level software engineer', 'senior software engineer',
 ]
-LINKEDIN_SITES = ['linkedin', 'indeed']
+GLOBAL_PRACTICE_SEARCHES = ['SDE 2', 'Software Engineer II', 'Backend Engineer II']
 LINKEDIN_RESULTS_PER_SEARCH = 50
 LINKEDIN_HOURS_OLD = 168  # 1 week
+
+
+def _fx_rates_to_inr():
+    """Fetch daily reference rates once per run; foreign listings fail closed if unavailable."""
+    rates = {'INR': 1.0}
+    rate_date = None
+    try:
+        response = requests.get(
+            'https://api.frankfurter.app/latest',
+            params={'from': 'USD', 'to': 'INR,EUR,GBP,CAD,AUD,SGD,CHF,JPY,CNY'},
+            timeout=12,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        usd_to_inr = float(payload.get('rates', {}).get('INR'))
+        rates['USD'] = usd_to_inr
+        for currency, per_usd in payload.get('rates', {}).items():
+            if per_usd:
+                rates[currency.upper()] = usd_to_inr / float(per_usd)
+        rate_date = payload.get('date')
+        print(f'  💱 FX rates from {rate_date}: {len(rates)} currencies')
+    except Exception as exc:
+        print(f'  ⚠ FX rate lookup unavailable; foreign-currency salary roles excluded: {exc}')
+    return rates, rate_date
+
+
+def _clean_job_value(value, default=''):
+    if value is None:
+        return default
+    if isinstance(value, float) and math.isnan(value):
+        return default
+    text = str(value).strip()
+    return default if text.lower() in ('nan', 'none', 'null') else text
+
+
+def _clean_amount(value):
+    try:
+        number = float(str(value).replace(',', '').strip())
+        if not math.isfinite(number):
+            return None
+        return number
+    except (TypeError, ValueError):
+        return None
+
 
 def fetch_linkedin_jobs(force: bool = False) -> list[dict]:
     cache_key = '__linkedin__'
     if not force:
         cached = _crawl_cache_get(CRAWL_CACHE, cache_key)
         if cached is not None:
-            print(f'⚡ LinkedIn — cache ({len(cached)} jobs)')
+            print(f'⚡ Job boards — cache ({len(cached)} jobs)')
             return cached
     try:
         from jobspy import scrape_jobs
@@ -1295,68 +1336,85 @@ def fetch_linkedin_jobs(force: bool = False) -> list[dict]:
         print('  ⚠ JobSpy not installed: pip3 install python-jobspy')
         return []
 
-    def _search(term):
-        print(f'  → LinkedIn search: "{term}"')
+    def _search(term, scope):
+        location = 'India' if scope == 'india' else 'Worldwide'
+        sites = ['linkedin', 'indeed'] if scope == 'india' else ['linkedin']
+        print(f'  → {scope.title()} LinkedIn search: "{term}"')
         try:
-            return scrape_jobs(
-                site_name=LINKEDIN_SITES,
+            kwargs = dict(
+                site_name=sites,
                 search_term=term,
-                location='India',
-                country_indeed='India',
+                location=location,
                 results_wanted=LINKEDIN_RESULTS_PER_SEARCH,
                 hours_old=LINKEDIN_HOURS_OLD,
-                linkedin_fetch_description=False,
+                fetch_description=False,
             )
-        except Exception as e:
-            print(f'  ⚠ LinkedIn search "{term}" failed: {e}')
-            return None
+            if scope == 'india':
+                kwargs['country_indeed'] = 'India'
+            frame = scrape_jobs(**kwargs)
+            return [(row, scope) for row in frame.to_dict('records')]
+        except Exception as exc:
+            print(f'  ⚠ {scope} search "{term}" failed: {exc}')
+            return []
 
+    tasks = [(term, 'india') for term in LINKEDIN_SEARCHES]
+    tasks.extend((term, 'global') for term in GLOBAL_PRACTICE_SEARCHES)
     raw_rows = []
     with ThreadPoolExecutor(max_workers=3) as executor:
-        for df in executor.map(_search, LINKEDIN_SEARCHES):
-            if df is not None:
-                raw_rows.extend(df.to_dict('records'))
+        futures = [executor.submit(_search, term, scope) for term, scope in tasks]
+        for future in as_completed(futures):
+            raw_rows.extend(future.result())
 
+    rates_to_inr, fx_date = _fx_rates_to_inr()
     seen_urls = set()
     all_jobs = []
-    for row in raw_rows:
-        url = str(row.get('job_url', ''))
+    for row, scope in raw_rows:
+        url = str(row.get('job_url', '') or '')
         if not url or url in seen_urls:
             continue
         seen_urls.add(url)
-        title = str(row.get('title', ''))
-        if not re.search(r'\b(engineer|developer|architect|scientist|analyst|platform|backend|fullstack|data|ml|ai|devops|sre|cloud'
-                         r'|sde|mlops|llm|genai|programmer|technical staff|tech lead|technical lead)\b', title, re.I):
+        title = str(row.get('title', '') or '')
+        if not re.search(r'\b(engineer|developer|backend|sde)\b', title, re.I):
             continue
         if _NOT_TARGET_RE.search(title):
             continue
         job = {
-            'company': str(row.get('company', '')),
+            'company': str(row.get('company', '') or ''),
             'job_title': title,
-            'location': str(row.get('location', '')),
+            'location': _clean_job_value(row.get('location')),
             'careers_url': url,
             'job_url': url,
             'visa_support': None,
             'relocation_support': None,
-            'date_posted': str(row.get('date_posted', '') or ''),
-            'description': str(row.get('description', '') or ''),
-            'salary': str(row.get('min_amount', '') or row.get('salary', '') or ''),
+            'date_posted': _clean_job_value(row.get('date_posted')),
+            'description': _clean_job_value(row.get('description')),
+            'salary': _clean_job_value(row.get('salary')),
+            'min_amount': _clean_amount(row.get('min_amount')),
+            'max_amount': _clean_amount(row.get('max_amount')),
+            'currency': _clean_job_value(row.get('currency')).upper(),
+            'interval': _clean_job_value(row.get('interval')).lower(),
+            'company_num_employees': _clean_job_value(row.get('company_num_employees')),
+            'company_industry': _clean_job_value(row.get('company_industry')),
+            'company_description': _clean_job_value(row.get('company_description')),
             'recruiter_email': None,
-            'notes': 'Via LinkedIn / JobSpy.',
+            'source': _clean_job_value(row.get('site')),
+            'search_scope': scope,
+            'fx_rate_date': fx_date,
+            'notes': f"Via {row.get('site', 'job board')} / JobSpy ({scope} search).",
         }
-        policy = classify_job(job)
+        policy = classify_job(job, rates_to_inr)
         if policy:
             job.update(policy)
             all_jobs.append(job)
 
-    print(f'  ✅ LinkedIn: {len(all_jobs)} unique jobs')
+    print(f'  ✅ Job boards: {len(all_jobs)} qualifying India + global practice jobs')
     with _crawl_cache_lock:
         _crawl_cache_set(CRAWL_CACHE, cache_key, all_jobs)
         _save_crawl_cache(CRAWL_CACHE)
     all_jobs = _stamp_and_retain(all_jobs, LINKEDIN_FILE, retain=True)
     with open(LINKEDIN_FILE, 'w', encoding='utf-8') as f:
         json.dump(all_jobs, f, ensure_ascii=False, indent=2)
-    print(f'💾 Saved {len(all_jobs)} LinkedIn jobs to linkedin_jobs.json')
+    print(f'💾 Saved {len(all_jobs)} jobs to linkedin_jobs.json')
     return all_jobs
 
 # ── Core crawler ──────────────────────────────────────────────────────────────
@@ -1505,11 +1563,12 @@ def _stamp_and_retain(new_jobs: list[dict], path: str, retain: bool, retain_days
             print(f'   ↩︎  carried forward {carried} recently-seen jobs not in this crawl (flagged stale)')
     return merged
 
-def save_jobs(jobs: list[dict]):
+def save_jobs(jobs: list[dict], update_dashboard: bool = True):
     with open(JOBS_FILE, 'w', encoding='utf-8') as f:
         json.dump(jobs, f, ensure_ascii=False, indent=2)
     print(f'\n💾 Saved {len(jobs)} jobs to crawled_jobs.json')
-    _inject_jobs_into_dashboard(jobs)
+    if update_dashboard:
+        _inject_jobs_into_dashboard(jobs)
 
 def _inject_jobs_into_dashboard(portal_jobs: list[dict]):
     if not os.path.exists(DASHBOARD_FILE):
@@ -2253,6 +2312,7 @@ if __name__ == '__main__':
     args = sys.argv[1:]
     force_crawl = '--force' in args
     no_linkedin = '--no-linkedin' in args
+    no_dashboard = '--no-dashboard' in args
     workers = next((int(a.split('=')[1]) for a in args if a.startswith('--workers=')), 20)
     filter_kws = [a.lower() for a in args if not a.startswith('--')]
 
@@ -2278,7 +2338,7 @@ if __name__ == '__main__':
         linkedin_jobs = fetch_linkedin_jobs(force=force_crawl)
 
     if not jobs and not linkedin_jobs and not filter_kws:
-        print('\n⚠  No matching jobs found. Check TARGET_ROLES / NL_LOCATIONS filters.')
+        print('\n⚠  No matching jobs found. Check job-board availability and the role/salary criteria.')
         sys.exit(0)
 
     # If crawling a subset, merge portal jobs with existing (keep other companies' jobs)
@@ -2297,14 +2357,15 @@ if __name__ == '__main__':
         # Full crawl (no keyword filter) can safely retain/expire jobs across runs;
         # a subset crawl only touched some companies, so only stamp first_seen.
         jobs = _stamp_and_retain(jobs, JOBS_FILE, retain=not filter_kws)
-        save_jobs(jobs)
+        save_jobs(jobs, update_dashboard=not no_dashboard)
         try:
             update_sponsors_careers_url(companies_to_crawl)
         except Exception as e:
             print(f'⚠  update_sponsors_careers_url skipped: {e}')
     else:
         # LinkedIn-only run: don't touch crawled_jobs.json, just rebuild dashboard
-        _inject_jobs_into_dashboard(json.load(open(JOBS_FILE)) if os.path.exists(JOBS_FILE) else [])
+        if not no_dashboard:
+            _inject_jobs_into_dashboard(json.load(open(JOBS_FILE)) if os.path.exists(JOBS_FILE) else [])
 
     print('\n📊 Summary:')
     from collections import Counter
