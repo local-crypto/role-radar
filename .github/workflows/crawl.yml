@@ -6,11 +6,9 @@ name: Hourly Daytime Job Crawl + Notify
 # In winter (CET = UTC+1) local times shift one hour earlier.
 # Required GitHub Secrets:
 #   GMAIL_APP_PASSWORD  = Gmail App Password
-#   GH_PAT              = PAT with repo scope, only used to push HTML to the
-#                         nl-jobs-dashboard Pages repo (checkout uses github.token)
-#   ANTHROPIC_API_KEY   = Claude API key for notify.py scoring
+#   ANTHROPIC_API_KEY   = Optional Claude API key for notify.py scoring
 #   SENDER_EMAIL        = Gmail address the crawler sends from
-#   NOTIFY_EMAILS       = Comma-separated recipient addresses (defaults to Vanshika)
+#   NOTIFY_EMAILS       = Comma-separated recipient addresses (default: vanshrana2012@gmail.com)
 
 on:
   # Scheduled execution intentionally disabled until fork setup is verified.
@@ -112,18 +110,6 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
           NOTIFY_EMAILS: ${{ secrets.NOTIFY_EMAILS }}
-
-      - name: Rebuild dashboard with AI scores
-        run: |
-          python - <<'EOF'
-          import json, sys
-          sys.path.insert(0, '.')
-          from crawl_jobs import _inject_jobs_into_dashboard, JOBS_FILE
-          with open(JOBS_FILE) as f:
-              jobs = json.load(f)
-          _inject_jobs_into_dashboard(jobs)
-          print('Dashboard rebuilt with latest AI scores')
-          EOF
 
       - name: Strip PII from data files before commit
         run: python strip_pii.py

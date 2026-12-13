@@ -4,11 +4,11 @@ This fork is being prepared for India-based SDE2 / Software Engineer II searches
 
 ## Safety / activation status
 
-Scheduled runs are intentionally disabled. Do not enable a schedule until the owner's profile and dashboard destination are configured and a manual run has verified email delivery and data publication. This fork currently has no candidate resume/skills, no confirmed Pages destination, and no verified workflow run. The workflow no longer deploys to the upstream owner's dashboard.
+Scheduled runs are intentionally disabled until a manual run verifies email delivery. This workflow does not publish or rebuild a dashboard. Job data files are committed to this public repository, so assume collected job data is public.
 
 ## Email configuration
 
-Set repository Actions secrets SENDER_EMAIL and GMAIL_APP_PASSWORD; set NOTIFY_EMAILS to a comma-separated list (currently defaults to vanshrana2012@gmail.com). The recipient parser trims duplicates. A valid sender account is still required to deliver mail.
+Set repository Actions secrets SENDER_EMAIL, GMAIL_APP_PASSWORD, and NOTIFY_EMAILS. Use `vanshrana2012@gmail.com` as the initial NOTIFY_EMAILS value; additional recipients can be comma-separated later. The recipient parser trims duplicates. AI provider keys are optional; scoring falls back to rule-based scoring when no provider key is configured.
 
 ## Local checks
 
