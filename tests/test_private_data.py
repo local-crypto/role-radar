@@ -42,14 +42,17 @@ class PrivateDataTests(unittest.TestCase):
         ignored = set((repo / ".gitignore").read_text().splitlines())
         self.assertTrue(set(DATA_FILES).issubset(ignored))
 
-    def test_workflow_uses_private_repo_and_keeps_schedule_paused_until_verified(self):
+    def test_workflow_uses_private_repo_and_restores_schedule_after_verification(self):
         repo = Path(__file__).resolve().parents[1]
         workflow = (repo / ".github/workflows/crawl.yml").read_text()
         self.assertIn("local-crypto/role-radar-data", workflow)
         self.assertIn("secrets.PRIVATE_DATA_REPO_TOKEN", workflow)
         self.assertIn("private_data.py restore", workflow)
         self.assertIn("private_data.py save", workflow)
-        self.assertNotIn("\n  schedule:", workflow)
+        self.assertIn("\n  schedule:\n", workflow)
+        self.assertIn("- cron: '19 6-11,13-19 * * *'", workflow)
+        self.assertIn("- cron: '19 22 * * *'", workflow)
+        self.assertIn("- cron: '19 12 * * *'", workflow)
 
     def test_restore_requires_private_checkout(self):
         with tempfile.TemporaryDirectory() as tmp:

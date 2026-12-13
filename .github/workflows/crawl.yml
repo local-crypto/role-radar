@@ -1,8 +1,14 @@
 name: Role Radar India SDE2 + Global Practice Alerts
 
-# Scheduling stays paused until private cross-repository access is configured and manually verified.
-# To activate: add PRIVATE_DATA_REPO_TOKEN, run workflow_dispatch successfully, then restore the schedule.
+# Times are UTC (GitHub cron has no DST); retain the existing daytime/evening cadence.
+# The daily 24-hour summary is sent by the run due at 20:30 Amsterdam time.
+# In winter (CET) local times shift one hour earlier.
+# Runtime job state is kept in the private local-crypto/role-radar-data repository.
 on:
+  schedule:
+    - cron: '19 6-11,13-19 * * *'
+    - cron: '19 22 * * *'
+    - cron: '19 12 * * *'
   workflow_dispatch:
     inputs:
       daily:
