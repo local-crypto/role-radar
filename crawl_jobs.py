@@ -1272,8 +1272,7 @@ FETCHERS = {
 # ── LinkedIn via JobSpy ───────────────────────────────────────────────────────
 
 LINKEDIN_SEARCHES = [
-    'SDE 2', 'SDE II', 'Software Engineer II', 'Software Development Engineer II',
-    'Backend Engineer II', 'mid level software engineer', 'senior software engineer',
+    'SDE 2', 'Software Engineer II', 'Software Development Engineer II', 'Backend Engineer II',
 ]
 GLOBAL_PRACTICE_SEARCHES = ['SDE 2', 'Software Engineer II', 'Backend Engineer II']
 LINKEDIN_RESULTS_PER_SEARCH = 50
@@ -1338,7 +1337,7 @@ def fetch_linkedin_jobs(force: bool = False) -> list[dict]:
 
     def _search(term, scope):
         location = 'India' if scope == 'india' else 'Worldwide'
-        sites = ['linkedin', 'indeed'] if scope == 'india' else ['linkedin']
+        sites = ['linkedin', 'indeed'] if scope == 'india' else ['linkedin', 'glassdoor']
         print(f'  → {scope.title()} LinkedIn search: "{term}"')
         try:
             kwargs = dict(
@@ -1349,8 +1348,7 @@ def fetch_linkedin_jobs(force: bool = False) -> list[dict]:
                 hours_old=LINKEDIN_HOURS_OLD,
                 fetch_description=False,
             )
-            if scope == 'india':
-                kwargs['country_indeed'] = 'India'
+            kwargs['country_indeed'] = 'India' if scope == 'india' else 'USA'
             frame = scrape_jobs(**kwargs)
             return [(row, scope) for row in frame.to_dict('records')]
         except Exception as exc:
@@ -1360,7 +1358,7 @@ def fetch_linkedin_jobs(force: bool = False) -> list[dict]:
     tasks = [(term, 'india') for term in LINKEDIN_SEARCHES]
     tasks.extend((term, 'global') for term in GLOBAL_PRACTICE_SEARCHES)
     raw_rows = []
-    with ThreadPoolExecutor(max_workers=3) as executor:
+    with ThreadPoolExecutor(max_workers=2) as executor:
         futures = [executor.submit(_search, term, scope) for term, scope in tasks]
         for future in as_completed(futures):
             raw_rows.extend(future.result())

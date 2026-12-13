@@ -265,7 +265,7 @@ def build_rows(scored):
         )
     return rows
 
-SOURCE_ORDER = ['LinkedIn', 'Company career pages', 'Indeed']
+SOURCE_ORDER = ['LinkedIn', 'Glassdoor', 'Indeed', 'Company career pages']
 
 def job_source(job) -> str:
     url = (job.get('job_url') or job.get('url') or '').lower()
@@ -274,6 +274,8 @@ def job_source(job) -> str:
         return 'LinkedIn'
     if 'indeed.' in url or src == 'indeed':
         return 'Indeed'
+    if 'glassdoor.' in url or src == 'glassdoor':
+        return 'Glassdoor'
     return 'Company career pages'
 
 def group_by_source(scored):

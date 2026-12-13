@@ -5,7 +5,7 @@ Role Radar sends two distinct email streams:
 - **Qualified India SDE2 roles:** software/SDE2-title jobs in India with disclosed compensation whose minimum is at least ₹60 LPA annualized.
 - **Interview practice roles:** SDE2-title jobs anywhere worldwide at a company with evidence of startup/early-stage status or at most 500 employees, whose disclosed annualized INR-equivalent salary range overlaps ₹30–60 LPA.
 
-Foreign compensation is converted using Frankfurter daily reference FX rates. If salary, currency conversion, or company-size evidence is missing, the listing is excluded rather than guessed. The worldwide search currently uses JobSpy's LinkedIn search endpoint with a Worldwide location query; availability and source coverage can vary or be rate-limited. FX conversions are estimates, not an employer's guaranteed CTC.
+Foreign compensation is converted using Frankfurter daily reference FX rates. If salary, currency conversion, or company-size evidence is missing, the listing is excluded rather than guessed. The worldwide search uses JobSpy's LinkedIn and Glassdoor endpoints with a Worldwide location query; availability and source coverage can vary or be rate-limited. FX conversions are estimates, not an employer's guaranteed CTC.
 
 ## Private runtime data
 
