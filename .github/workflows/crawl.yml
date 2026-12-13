@@ -11,7 +11,10 @@ name: Hourly Daytime Job Crawl + Notify
 #   NOTIFY_EMAILS       = Comma-separated recipient addresses (default: vanshrana2012@gmail.com)
 
 on:
-  # Scheduled execution intentionally disabled until fork setup is verified.
+  schedule:
+    - cron: '19 6-11,13-19 * * *'  # Daytime hourly cadence (UTC; Amsterdam shifts with DST).
+    - cron: '19 22 * * *'          # Evening run.
+    - cron: '19 12 * * *'          # Afternoon run.
   workflow_dispatch:
     inputs:
       daily:
