@@ -1881,19 +1881,6 @@
     "last_seen": "2026-12-13"
   },
   {
-    "company": "Rabobank Nederland",
-    "job_title": "Tech Lead  Workforce Intelligence",
-    "location": "Utrecht Croeselaan 18",
-    "careers_url": "https://rabobank.wd3.myworkdayjobs.com/jobs",
-    "job_url": "https://rabobank.wd3.myworkdayjobs.com/job/Utrecht-Croeselaan-18/Tech-Lead--Workforce-Intelligence_JR_00148907",
-    "visa_support": null,
-    "relocation_support": null,
-    "date_posted": null,
-    "notes": "Via Workday API.",
-    "first_seen": "2026-12-08",
-    "last_seen": "2026-12-13"
-  },
-  {
     "company": "Tebi B.V.",
     "job_title": "Senior AI Engineer",
     "location": "Amsterdam",
@@ -2032,6 +2019,20 @@
     "notes": "Via DOM link heuristic (Playwright).",
     "first_seen": "2026-12-03",
     "last_seen": "2026-12-13"
+  },
+  {
+    "company": "Rabobank Nederland",
+    "job_title": "Tech Lead  Workforce Intelligence",
+    "location": "Utrecht Croeselaan 18",
+    "careers_url": "https://rabobank.wd3.myworkdayjobs.com/jobs",
+    "job_url": "https://rabobank.wd3.myworkdayjobs.com/job/Utrecht-Croeselaan-18/Tech-Lead--Workforce-Intelligence_JR_00148907",
+    "visa_support": null,
+    "relocation_support": null,
+    "date_posted": null,
+    "notes": "Via Workday API.",
+    "first_seen": "2026-12-08",
+    "last_seen": "2026-12-13",
+    "stale": true
   },
   {
     "company": "TomTom International B.V.",

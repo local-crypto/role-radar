@@ -12803,5 +12803,10 @@
   "fit": "Infrastructure and systems engineering role in Amsterdam",
   "gap": "Title mismatch and empty job description context",
   "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4467579040": {
+  "fit": "Located in Netherlands, suitable seniority",
+  "gap": "Full stack role deviates from backend focus",
+  "by": "gemini-3.1-flash-lite"
  }
 }
