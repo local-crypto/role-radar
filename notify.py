@@ -29,10 +29,21 @@ BACKFILL_SECONDS = 240
 sys.path.insert(0, BASE_DIR)
 import llm_score
 
-SENDER_EMAIL  = os.environ.get('SENDER_EMAIL', 'puneetkumarait@gmail.com')
-NOTIFY_EMAIL  = os.environ.get('NOTIFY_EMAIL', 'puneetjakhar1996@gmail.com')
-# Extra recipients: comma-separated, from the NOTIFY_EMAIL_EXTRA secret (kept out of this public repo).
-RECIPIENTS    = [e.strip() for e in (NOTIFY_EMAIL + ',' + os.environ.get('NOTIFY_EMAIL_EXTRA', '')).split(',') if e.strip()]
+SENDER_EMAIL  = os.environ.get('SENDER_EMAIL', '').strip()
+# Comma-separated so additional inboxes can be added later. Never fall back to the original owner's inbox.
+def parse_recipients(value):
+    """Parse a comma-separated inbox list, trimming blanks and duplicates."""
+    return list(dict.fromkeys(e.strip() for e in value.split(',') if e.strip()))
+
+
+# An empty GitHub Actions secret is still present in the environment; treat it as unset.
+NOTIFY_EMAILS = os.environ.get('NOTIFY_EMAILS', '').strip()
+if not NOTIFY_EMAILS:
+    # Keep legacy secrets usable during migration; the plural setting wins when populated.
+    NOTIFY_EMAILS = ','.join(filter(None, [
+        os.environ.get('NOTIFY_EMAIL', ''), os.environ.get('NOTIFY_EMAIL_EXTRA', '')
+    ])) or 'vanshrana2012@gmail.com'
+RECIPIENTS = parse_recipients(NOTIFY_EMAILS)
 GMAIL_PASS    = os.environ.get('GMAIL_APP_PASSWORD', '')
 DASHBOARD_URL = os.environ.get('DASHBOARD_URL', 'https://puneetjakhar.github.io/nl-jobs-dashboard/')
 ANTHROPIC_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
@@ -354,6 +365,12 @@ def scored_by(scored) -> str:
 def send_email(subject, html_body):
     if not GMAIL_PASS:
         print('GMAIL_APP_PASSWORD not set, skipping email')
+        return
+    if not SENDER_EMAIL:
+        print('SENDER_EMAIL not set, skipping email')
+        return
+    if not RECIPIENTS:
+        print('No email recipients configured, skipping email')
         return
     msg = MIMEMultipart('alternative')
     msg['Subject'] = subject

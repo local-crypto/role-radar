@@ -33,7 +33,7 @@ own inbox and profile you need:
    | `GH_PAT` | PAT with `repo` scope, used only to push compiled HTML to your Pages repo |
    | `ANTHROPIC_API_KEY` | Claude scoring calls in `notify.py` |
    | `SENDER_EMAIL` | Gmail address the crawler sends from |
-   | `NOTIFY_EMAIL` | Address that receives the digests |
+   | `NOTIFY_EMAILS` | Comma-separated recipient list; defaults to `vanshrana2012@gmail.com` |
 
 2. Update `DASHBOARD_URL` in `.github/workflows/crawl.yml` and the target
    repo name in the `Deploy dashboard to public GitHub Pages repo` step to

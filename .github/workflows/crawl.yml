@@ -10,7 +10,7 @@ name: Hourly Daytime Job Crawl + Notify
 #                         nl-jobs-dashboard Pages repo (checkout uses github.token)
 #   ANTHROPIC_API_KEY   = Claude API key for notify.py scoring
 #   SENDER_EMAIL        = Gmail address the crawler sends from
-#   NOTIFY_EMAIL        = Address that receives the digests
+#   NOTIFY_EMAILS       = Comma-separated recipient addresses (defaults to Vanshika)
 
 on:
   schedule:
@@ -102,8 +102,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
-          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
-          NOTIFY_EMAIL_EXTRA: ${{ secrets.NOTIFY_EMAIL_EXTRA }}
+          NOTIFY_EMAILS: ${{ secrets.NOTIFY_EMAILS }}
           DASHBOARD_URL: https://puneetjakhar.github.io/nl-jobs-dashboard/
 
       # Daily 24h summary at 20:30 Amsterdam time (DST-aware, see notify.py daily_if_due).
@@ -123,8 +122,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
-          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
-          NOTIFY_EMAIL_EXTRA: ${{ secrets.NOTIFY_EMAIL_EXTRA }}
+          NOTIFY_EMAILS: ${{ secrets.NOTIFY_EMAILS }}
           DASHBOARD_URL: https://puneetjakhar.github.io/nl-jobs-dashboard/
 
       - name: Rebuild dashboard with AI scores
