@@ -12838,5 +12838,20 @@
   "fit": "DevOps background and Netherlands location",
   "gap": "Data/DevOps focus rather than backend engineering",
   "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4477876058": {
+  "fit": "AI/ML senior role matches expertise",
+  "gap": "Less Java/backend focus",
+  "by": "groq gpt-oss-120b"
+ },
+ "https://www.linkedin.com/jobs/view/4197059913": {
+  "fit": "None",
+  "gap": ".NET stack, wrong location, wrong seniority/role",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4449121099": {
+  "fit": "Location match only",
+  "gap": "Wrong language, seniority, and career level",
+  "by": "gemini-3.1-flash-lite"
  }
 }
