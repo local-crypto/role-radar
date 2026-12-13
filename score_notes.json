@@ -12823,5 +12823,15 @@
   "fit": "some tech background",
   "gap": "pre-sales, unclear stack",
   "by": "groq gpt-oss-120b"
+ },
+ "https://nl.indeed.com/viewjob?jk=ba573da6411d45c1": {
+  "fit": "Senior Backend role in NL, Cloud and AI",
+  "gap": "Golang focus requires switching from Java",
+  "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4501744979": {
+  "fit": "Matches cloud/platform expertise and location.",
+  "gap": "Missing role description and company reputation.",
+  "by": "gemini-3.1-flash-lite"
  }
 }
