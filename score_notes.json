@@ -12798,5 +12798,10 @@
   "fit": "Backend leadership role in Amsterdam area",
   "gap": "Tech Lead implies management, missing job description",
   "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4437663465": {
+  "fit": "Infrastructure and systems engineering role in Amsterdam",
+  "gap": "Title mismatch and empty job description context",
+  "by": "gemini-3.5-flash"
  }
 }
