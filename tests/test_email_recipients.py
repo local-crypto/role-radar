@@ -1,9 +1,12 @@
 import unittest
 
-from notify import parse_recipients
+from notify import hourly_email_subject, parse_recipients
 
 
 class RecipientParsingTests(unittest.TestCase):
+    def test_hourly_subject_uses_India_SDE2_not_upstream_Netherlands_label(self):
+        self.assertEqual(hourly_email_subject(7, "Dec 13 13:32"), "7 new India SDE2 jobs | Dec 13 13:32 UTC")
+
     def test_single_default_inbox(self):
         self.assertEqual(parse_recipients("vanshrana2012@gmail.com"), ["vanshrana2012@gmail.com"])
 

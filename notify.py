@@ -123,7 +123,23 @@ def _rule_score(job) -> int:
 
 # ── AI scorer ──────────────────────────────────────────────────────────────────
 
-CANDIDATE_PROFILE = """Candidate profile has not been provided yet. Score only against the stated target: India-based SDE2 / Software Engineer II roles. Do not infer personal skills, experience, location preferences, or qualifications. Flag unknown profile fit as unknown."""
+CANDIDATE_PROFILE = """Candidate is a software engineer with 8 years of experience, now targeting India-based SDE2 / Software Engineer II roles.
+
+TECHNICAL EXPERTISE
+- Languages: Java (primary), Python, Kotlin, Groovy, C#
+- Frameworks: Spring Boot, Spring Cloud, Micronaut
+- Architecture: Microservices, event-driven systems, distributed systems
+- Cloud & DevOps: GCP, AWS, Azure, Kubernetes, Docker, Helm, ArgoCD, CI/CD
+- Data & Messaging: Kafka, PostgreSQL, MongoDB, CosmosDB, Redis, Elasticsearch, Azure Service Bus
+- Observability: Prometheus, Grafana, OpenTelemetry
+- AI/ML: LangChain, LangGraph, LLM integration, OpenAI APIs
+
+BACKGROUND & DOMAIN
+- 5 years in telecom platform engineering
+- Experience in fintech, payments, and banking platforms
+- Strong in scalable backend systems, platform engineering, and developer tooling
+
+Prefer backend/SDE2 jobs matching this stack; exclude management, frontend-only, mobile-only, QA-only, and data-science-only roles. Evaluate Indian location and compensation separately from skills fit."""
 
 
 def _ai_score(job):
@@ -321,6 +337,9 @@ def scored_by(scored) -> str:
         return 'Keyword scores (AI unavailable)'
     return 'Scored by ' + ', '.join(sorted(used, key=used.get, reverse=True))
 
+def hourly_email_subject(count, now_str):
+    return f'{count} new India SDE2 jobs | {now_str} UTC'
+
 def send_email(subject, html_body):
     if not GMAIL_PASS:
         print('GMAIL_APP_PASSWORD not set, skipping email')
@@ -365,7 +384,7 @@ def run_hourly(all_jobs, seen):
         f'{scored_by(scored)} · Crawled at {now_str} UTC',
         scored,
     )
-    send_email(f'{len(scored)} new NL jobs | {now_str} UTC', html)
+    send_email(hourly_email_subject(len(scored), now_str), html)
 
     for j, _ in scored:
         url = j.get('job_url') or j.get('url')
