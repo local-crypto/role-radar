@@ -12833,5 +12833,10 @@
   "fit": "Matches cloud/platform expertise and location.",
   "gap": "Missing role description and company reputation.",
   "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4499596262": {
+  "fit": "DevOps background and Netherlands location",
+  "gap": "Data/DevOps focus rather than backend engineering",
+  "by": "gemini-3.5-flash"
  }
 }
