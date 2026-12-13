@@ -1056,20 +1056,6 @@
     "last_seen": "2026-12-13"
   },
   {
-    "company": "Takeaway.com Group B.V.",
-    "job_title": "Platform Engineer",
-    "location": "Netherlands",
-    "careers_url": "https://careers.justeattakeaway.com/global/en/c/tech-product-jobs",
-    "job_url": "https://careers.justeattakeaway.com/global/en/job/R_054151/Platform-Engineer",
-    "visa_support": null,
-    "relocation_support": null,
-    "date_posted": null,
-    "description": "",
-    "notes": "Via DOM link heuristic (Playwright).",
-    "first_seen": "2026-12-09",
-    "last_seen": "2026-12-13"
-  },
-  {
     "company": "GitLab Netherlands B.V.",
     "job_title": "Senior Solutions Architect - NL",
     "location": "Remote, Netherlands",
@@ -1868,19 +1854,6 @@
     "last_seen": "2026-12-13"
   },
   {
-    "company": "Rabobank Nederland",
-    "job_title": "Tech Lead Core Experience Platform",
-    "location": "Utrecht Croeselaan 18",
-    "careers_url": "https://rabobank.wd3.myworkdayjobs.com/jobs",
-    "job_url": "https://rabobank.wd3.myworkdayjobs.com/job/Utrecht-Croeselaan-18/Tech-Lead-Core-Experience-Platform_JR_00147697-1",
-    "visa_support": null,
-    "relocation_support": null,
-    "date_posted": null,
-    "notes": "Via Workday API.",
-    "first_seen": "2026-12-11",
-    "last_seen": "2026-12-13"
-  },
-  {
     "company": "Tebi B.V.",
     "job_title": "Senior AI Engineer",
     "location": "Amsterdam",
@@ -2019,6 +1992,35 @@
     "notes": "Via DOM link heuristic (Playwright).",
     "first_seen": "2026-12-03",
     "last_seen": "2026-12-13"
+  },
+  {
+    "company": "Takeaway.com Group B.V.",
+    "job_title": "Platform Engineer",
+    "location": "Netherlands",
+    "careers_url": "https://careers.justeattakeaway.com/global/en/c/tech-product-jobs",
+    "job_url": "https://careers.justeattakeaway.com/global/en/job/R_054151/Platform-Engineer",
+    "visa_support": null,
+    "relocation_support": null,
+    "date_posted": null,
+    "description": "",
+    "notes": "Via DOM link heuristic (Playwright).",
+    "first_seen": "2026-12-09",
+    "last_seen": "2026-12-13",
+    "stale": true
+  },
+  {
+    "company": "Rabobank Nederland",
+    "job_title": "Tech Lead Core Experience Platform",
+    "location": "Utrecht Croeselaan 18",
+    "careers_url": "https://rabobank.wd3.myworkdayjobs.com/jobs",
+    "job_url": "https://rabobank.wd3.myworkdayjobs.com/job/Utrecht-Croeselaan-18/Tech-Lead-Core-Experience-Platform_JR_00147697-1",
+    "visa_support": null,
+    "relocation_support": null,
+    "date_posted": null,
+    "notes": "Via Workday API.",
+    "first_seen": "2026-12-11",
+    "last_seen": "2026-12-13",
+    "stale": true
   },
   {
     "company": "Rabobank Nederland",

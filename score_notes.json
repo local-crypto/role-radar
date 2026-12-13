@@ -12808,5 +12808,10 @@
   "fit": "Located in Netherlands, suitable seniority",
   "gap": "Full stack role deviates from backend focus",
   "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4501763103": {
+  "fit": "Match on role title and location",
+  "gap": "Missing description details to verify stack and visa",
+  "by": "gemini-3.5-flash"
  }
 }
