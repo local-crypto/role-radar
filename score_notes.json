@@ -12813,5 +12813,15 @@
   "fit": "Match on role title and location",
   "gap": "Missing description details to verify stack and visa",
   "by": "gemini-3.5-flash"
+ },
+ "https://www.linkedin.com/jobs/view/4499902029": {
+  "fit": "Matches Senior title and AI engineering background",
+  "gap": "Consulting firm, potentially data heavy, less backend",
+  "by": "gemini-3.1-flash-lite"
+ },
+ "https://www.linkedin.com/jobs/view/4448939324": {
+  "fit": "some tech background",
+  "gap": "pre-sales, unclear stack",
+  "by": "groq gpt-oss-120b"
  }
 }
